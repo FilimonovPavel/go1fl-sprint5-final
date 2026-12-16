@@ -1,6 +1,8 @@
 package spentenergy
 
 import (
+	"errors"
+	"fmt"
 	"time"
 )
 
@@ -12,18 +14,70 @@ const (
 	walkingCaloriesCoefficient = 0.5  // коэффициент для расчета калорий при ходьбе.
 )
 
-func WalkingSpentCalories(steps int, weight, height float64, duration time.Duration) (float64, error) {
-	// TODO: реализовать функцию
-}
+// Сообщения ошибок.
+var (
+	ErrInvalidArgument = errors.New("incorrect argument")
+	ErrInvalidSteps    = errors.New("steps must be greater than 0")
+	ErrInvalidDuration = errors.New("duration must be greater than 0")
+	errInvalidHeight   = errors.New("height must be greater than 0")
+	errInvalidWeight   = errors.New("weight must be greater than 0")
+)
 
-func RunningSpentCalories(steps int, weight, height float64, duration time.Duration) (float64, error) {
-	// TODO: реализовать функцию
+func Distance(steps int, height float64) float64 {
+	if steps < 0 {
+		return 0
+	}
+
+	stepLength := height * stepLengthCoefficient
+	distanceM := float64(steps) * stepLength
+	distanceKm := distanceM / mInKm
+
+	return distanceKm
 }
 
 func MeanSpeed(steps int, height float64, duration time.Duration) float64 {
-	// TODO: реализовать функцию
+	if steps < 0 {
+		return 0
+	}
+
+	durationHours := duration.Hours()
+	if durationHours <= 0 {
+		return 0
+	}
+
+	distance := Distance(steps, height)
+	averageSpeed := distance / durationHours
+
+	return averageSpeed
 }
 
-func Distance(steps int, height float64) float64 {
-	// TODO: реализовать функцию
+func RunningSpentCalories(steps int, weight, height float64, duration time.Duration) (float64, error) {
+	if steps <= 0 {
+		return 0, fmt.Errorf("RunningSpentCalories: %w", ErrInvalidSteps)
+	}
+
+	if weight <= 0 {
+		return 0, fmt.Errorf("RunningSpentCalories: %w", errInvalidWeight)
+	}
+
+	if height <= 0 {
+		return 0, fmt.Errorf("RunningSpentCalories: %w", errInvalidHeight)
+	}
+
+	if duration <= 0 {
+		return 0, fmt.Errorf("RunningSpentCalories: %w", ErrInvalidDuration)
+	}
+
+	averageSpeed := MeanSpeed(steps, height, duration)
+	durationMin := duration.Minutes()
+	burnedCalories := (weight * averageSpeed * durationMin) / minInH
+
+	return burnedCalories, nil
+}
+
+func WalkingSpentCalories(steps int, weight, height float64, duration time.Duration) (float64, error) {
+	burnedCalories, err := RunningSpentCalories(steps, weight, height, duration)
+	burnedCaloriesByWalking := burnedCalories * walkingCaloriesCoefficient
+
+	return burnedCaloriesByWalking, err
 }
